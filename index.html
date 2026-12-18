@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>how you spin a pen, actually</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>how you spin a pen, actually</h1>
+  </header>
+
+  <nav class="main-tabs" role="tablist" aria-label="Main Sections">
+    <button id="tabExplorable" class="tab-btn active" role="tab" aria-selected="true" type="button">Explorable &amp; Challenge</button>
+    <button id="tabQuiz" class="tab-btn" role="tab" aria-selected="false" type="button">Force Quiz</button>
+  </nav>
+
+  <main id="explorableView" class="view-section active" role="tabpanel" aria-labelledby="tabExplorable">
+    <div class="toolbar">
+      <div class="view-box" role="group" aria-label="Camera View">
+        <button id="viewTop" class="active" type="button">Top View</button>
+        <button id="viewSide" type="button">Side View</button>
+      </div>
+
+      <div class="view-box" role="group" aria-label="Handedness">
+        <button id="handRight" class="active" type="button">Right Hand</button>
+        <button id="handLeft" type="button">Left Hand</button>
+      </div>
+
+      <button id="mReal" class="active" type="button">Real 360° Orbit</button>
+      <button id="mHalf" type="button">Half-Rotation Drill</button>
+      <button id="mFake1" type="button">Fake 1: Seesaw Bounce</button>
+      <button id="mFake2" type="button">Fake 2: Step Shift</button>
+      <button id="mFake3" type="button">Fake 3: Finger Wiggle</button>
+      <button id="mSplit" type="button">Split: Real vs Fake 1</button>
+      <button id="pushBtn" type="button">Middle Finger Push</button>
+      <button id="mPlay" type="button">Pause</button>
+    </div>
+
+    <canvas id="canvas" width="740" height="360"></canvas>
+
+    <div class="panel">
+      <div class="row">
+        <label for="scrubber">Cycle Progress</label>
+        <input id="scrubber" type="range" min="0" max="1" step="0.002" value="0" />
+        <span id="pct">0%</span>
+      </div>
+
+      <div class="row">
+        <label for="speedSlider">Speed (Slow-Mo)</label>
+        <input id="speedSlider" type="range" min="0.1" max="1" step="0.05" value="1" />
+        <span id="speedVal">1.00x</span>
+      </div>
+
+      <div class="force-control-block">
+        <div class="force-header">
+          <label for="forceDeltaSlider">Force Adjustment (&Delta;F in Newtons)</label>
+          <span id="netForceReadout" class="force-pill">Net Force: 2.00 N (&Delta;F: +0.00 N)</span>
+        </div>
+        <div class="center-bar-wrap">
+          <span class="bar-end">-10.0 N</span>
+          <div class="center-slider-container">
+            <div class="center-axis-mark" aria-hidden="true"></div>
+            <input id="forceDeltaSlider" type="range" min="-10" max="10" step="0.25" value="0" />
+          </div>
+          <span class="bar-end">+10.0 N</span>
+        </div>
+        <div class="force-actions">
+          <button id="centerForceBtn" type="button">Center (0.00 N)</button>
+          <button id="resetPenBtn" type="button">Reset Pen</button>
+          <span id="flightStatus" class="flight-status">Move left/right from center to subtract or add Newtons of force on the real model.</span>
+        </div>
+      </div>
+
+      <div id="note" class="callout">
+        Real 360° Orbit: middle finger flicks to drive the spin, index finger clears and catches, ring finger follows, and thumb stays anchored as the pivot.
+      </div>
+    </div>
+
+    <section class="panel challenge-panel" aria-label="Power Challenge and Weighted Pen Math">
+      <div class="challenge-header">
+        <h2>Distance &amp; Power Challenge</h2>
+        <button id="newTargetBtn" type="button">New Target Distance</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <span class="metric-label">Target Distance</span>
+          <strong id="targetDistVal" class="metric-value">0.170 m</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Calculated Power Needed</span>
+          <strong id="calcPowerVal" class="metric-value">52%</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Balance Point (CoM)</span>
+          <strong id="comVal" class="metric-value">0.100 m from left</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Challenge Score</span>
+          <strong id="scoreVal" class="metric-value">0</strong>
+        </div>
+      </div>
+
+      <div class="row">
+        <label for="powerSlider">Your Power</label>
+        <input id="powerSlider" type="range" min="0" max="100" step="1" value="50" />
+        <span id="powerVal">50%</span>
+      </div>
+
+      <div class="row">
+        <label for="leftMassSlider">Left Side Mass</label>
+        <input id="leftMassSlider" type="range" min="0.002" max="0.020" step="0.001" value="0.010" />
+        <span id="leftMassVal">0.010 kg</span>
+      </div>
+
+      <div class="row">
+        <label for="rightMassSlider">Right Side Mass</label>
+        <input id="rightMassSlider" type="range" min="0.002" max="0.020" step="0.001" value="0.010" />
+        <span id="rightMassVal">0.010 kg</span>
+      </div>
+
+      <div class="challenge-actions">
+        <button id="launchChallengeBtn" type="button" class="active">Launch Spin</button>
+        <span id="challengeStatus" class="challenge-status">Match the calculated power for the target distance and launch.</span>
+      </div>
+
+      <section class="home-formulas" aria-label="Home Screen Formula Guide">
+        <h3>What These Formulas Mean</h3>
+        <p class="home-intro">
+          When a pen has unequal masses (in <code>kg</code>) on its left and right ends, its balance point (center of mass, in <code>m</code>) shifts away from the middle—changing how the pen pivots and how much push power reaches the target distance (in <code>m</code>).
+        </p>
+
+        <div class="formula-card">
+          <p class="formula-title">1. Center of Mass Position (x<sub>cm</sub> in m)</p>
+          <p class="math-line">x<sub>cm</sub> = (m<sub>right</sub> / (m<sub>left</sub> + m<sub>right</sub>)) &times; L</p>
+          <p class="formula-explain">
+            <strong>What it is:</strong> Finds where the pen would balance in meters (<code>m</code>) measured from the left end.
+            <strong>Variables:</strong> <code>m<sub>left</sub></code> = left-side mass (<code>kg</code>), <code>m<sub>right</sub></code> = right-side mass (<code>kg</code>), <code>L</code> = total pen length (<code>0.200 m</code>).
+          </p>
+        </div>
+
+        <div class="formula-card">
+          <p class="formula-title">2. Offset from Pen Center (&Delta;x<sub>cm</sub> in m)</p>
+          <p class="math-line">&Delta;x<sub>cm</sub> = ((m<sub>right</sub> - m<sub>left</sub>) / (m<sub>left</sub> + m<sub>right</sub>)) &times; (L / 2)</p>
+          <p class="formula-explain">
+            <strong>What it is:</strong> Shows how far in meters (<code>m</code>) the balance point is shifted away from the geometric center of the pen (<code>0.000 m</code> is dead center; negative is left, positive is right).
+          </p>
+        </div>
+
+        <div class="formula-card">
+          <p class="formula-title">3. Target Power for Distance d (P<sub>target</sub>)</p>
+          <p class="math-line">P<sub>target</sub> = clamp(15 + (d / 0.280) &times; 70 &times; k<sub>eff</sub>, 10, 100)</p>
+          <p class="formula-explain">
+            <strong>What it is:</strong> Calculates the slider power percentage needed to reach target distance <code>d</code> (in <code>m</code>), adjusted by effective balance factor <code>k<sub>eff</sub></code> and clamped between <code>10%</code> and <code>100%</code>.
+          </p>
+        </div>
+
+        <p id="liveFormulaReadout" class="formula-live"></p>
+      </section>
+    </section>
+  </main>
+
+  <section id="quizView" class="view-section panel quiz-panel" role="tabpanel" aria-labelledby="tabQuiz" hidden>
+    <div class="challenge-header">
+      <div>
+        <h2>Weighted Pen Force Quiz (Newtons)</h2>
+        <p id="quizProgressText" class="quiz-sub">Question 1 of 5</p>
+      </div>
+      <div class="quiz-header-right">
+        <span id="quizScoreBadge" class="badge">Score: 0 / 5</span>
+        <button id="nextQuizBtn" type="button">Next Pen Problem</button>
+      </div>
+    </div>
+
+    <div id="quizQuestionCard" class="quiz-card">
+      <h3 id="quizPenTitle" class="quiz-pen-title">Pen #1: Weighted Tip Mod</h3>
+      <p id="quizPrompt" class="quiz-prompt"></p>
+      <div id="quizSpecs" class="specs-list"></div>
+
+      <div class="quiz-answer-row">
+        <label for="newtonInput">Force Needed (N):</label>
+        <input id="newtonInput" type="number" step="0.01" placeholder="e.g. 1.25" />
+        <button id="checkNewtonBtn" type="button" class="active">Check Force</button>
+      </div>
+      <p id="quizFeedback" class="callout quiz-feedback">Enter your calculated force in Newtons (N), or open a Help tab below for the formula breakdown.</p>
+    </div>
+
+    <div class="help-section">
+      <h3>Formula Help Tabs</h3>
+      <p class="home-intro">Select a step below to see what the formula represents, what each symbol means (in <code>kg</code>, <code>m</code>, and <code>N</code>), and how it applies to the active pen.</p>
+      <div class="help-tabs" role="tablist" aria-label="Formula Help Tabs">
+        <button id="helpTabCom" class="help-tab active" type="button">1. Center of Mass (m)</button>
+        <button id="helpTabArm" class="help-tab" type="button">2. Lever Arm (r in m)</button>
+        <button id="helpTabForce" class="help-tab" type="button">3. Force in Newtons (N)</button>
+      </div>
+
+      <div id="helpTabContent" class="formula-content help-box"></div>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
